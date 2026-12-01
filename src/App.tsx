@@ -1,23 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
-  Building2,
-  Check,
   CheckCircle2,
   Clipboard,
   Clock,
-  Compass,
-  FileCheck2,
-  HardHat,
-  LandPlot,
   Layers,
   MapPin,
   Menu,
   MessageCircle,
   Phone,
-  Quote,
-  ShieldCheck,
-  Sparkles,
+  Search,
   X,
 } from 'lucide-react';
 import {
@@ -27,24 +21,26 @@ import {
   projects,
   services,
   testimonials,
-  trustSignals,
   type Project,
 } from './data/aurellaData';
 
 const wa = (message: string) =>
   `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(message)}`;
-const baseMessage = (subject: string) =>
-  `Hello Aurella Estates, I'm interested in ${subject}. Please connect me with your advisory team.\n\nName: `;
 
-const NAV_ITEMS = ['About', 'Process', 'Verticals', 'Projects', 'Branches', 'Reviews'];
+const NAV_ITEMS = [
+  { label: 'Properties', href: '#properties' },
+  { label: 'Services', href: '#services' },
+  { label: 'How It Works', href: '#process' },
+  { label: 'Offices', href: '#about' },
+];
 
 function Brand() {
   return (
-    <a className="brand" href="#home" aria-label="Aurella Estates home">
-      <span className="brand-mark">AE</span>
+    <a className="brand" href="#top" aria-label="Aurella Estates home">
+      <span className="brand-mark">A</span>
       <span className="brand-copy">
-        <b>Aurella Estates</b>
-        <small>{company.tagline}</small>
+        <b>AURELLA</b>
+        <small>ESTATES</small>
       </span>
     </a>
   );
@@ -72,7 +68,7 @@ function AnimatedMetric({
       (entries) => {
         if (entries[0]?.isIntersecting && !started.current) {
           started.current = true;
-          const duration = 1200;
+          const duration = 1100;
           const start = performance.now();
           const step = (now: number) => {
             const t = Math.min((now - start) / duration, 1);
@@ -98,9 +94,9 @@ function AnimatedMetric({
         : Math.round(display).toLocaleString('en-IN');
 
   return (
-    <div className="metric-value" ref={ref}>
+    <div className="proof-val" ref={ref}>
       {formatted}
-      {suffix && <span>{suffix}</span>}
+      {suffix}
     </div>
   );
 }
@@ -110,47 +106,89 @@ function App() {
   const [scrolled, setScrolled] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Finder bar state
+  const [finderTab, setFinderTab] = useState<'buy' | 'sell' | 'build'>('buy');
+  const [finderCity, setFinderCity] = useState('All Cities');
+  const [finderType, setFinderType] = useState('All Types');
+  const [finderExtra, setFinderExtra] = useState('');
+
+  // Portfolio filters
   const [status, setStatus] = useState('All Projects');
   const [city, setCity] = useState('All Cities');
+  const [typeFilter, setTypeFilter] = useState('All Types');
+
+  // Modal & carousel states
   const [selected, setSelected] = useState<Project | null>(null);
   const [modalTab, setModalTab] = useState<'overview' | 'specs' | 'legal'>('overview');
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeStage, setActiveStage] = useState(0);
+  const [reviewIdx, setReviewIdx] = useState(0);
+
+  // Nav underline
   const [navIndicator, setNavIndicator] = useState({ left: 0, width: 0, opacity: 0 });
-  const [intent, setIntent] = useState('Buy Plot / Property');
+  const navRef = useRef<HTMLDivElement>(null);
+
+  // Contact form
+  const [intent, setIntent] = useState('Buying a plot or home');
   const [formShake, setFormShake] = useState(false);
+  const [callbackSent, setCallbackSent] = useState(false);
   const [form, setForm] = useState({
     name: '',
+    phone: '',
     city: 'Mumbai',
-    property: 'Residential plot',
-    budget: '',
-    area: '',
-    landCategory: 'Agricultural',
-    scope: 'Turnkey construction',
+    details: '',
   });
   const [copied, setCopied] = useState(false);
 
-  const bgRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLDivElement>(null);
-  const stageRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  const featuredProject = projects[0];
-
   const visibleProjects = useMemo(
     () =>
-      projects.filter(
-        (p) =>
-          (status === 'All Projects' ||
-            p.status === status.replace(' Projects', '')) &&
-          (city === 'All Cities' || p.city === city)
-      ),
-    [status, city]
+      projects.filter((p) => {
+        const matchStatus =
+          status === 'All Projects' ||
+          p.status === status.replace(' Projects', '');
+        const matchCity = city === 'All Cities' || p.city === city;
+        const matchType =
+          typeFilter === 'All Types' ||
+          (typeFilter === 'Plots' && p.type.toLowerCase().includes('plot')) ||
+          (typeFilter === 'Homes' &&
+            (p.type.toLowerCase().includes('apartment') ||
+              p.type.toLowerCase().includes('bhk'))) ||
+          (typeFilter === 'Commercial' &&
+            (p.type.toLowerCase().includes('office') ||
+              p.type.toLowerCase().includes('commercial') ||
+              p.type.toLowerCase().includes('warehouse')));
+        return matchStatus && matchCity && matchType;
+      }),
+    [status, city, typeFilter]
   );
 
   const openProject = (p: Project) => {
     setModalTab('overview');
     setActiveSlide(0);
     setSelected(p);
+  };
+
+  const handleFinderSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (finderTab === 'buy') {
+      setCity(finderCity);
+      setTypeFilter(finderType);
+      setStatus('All Projects');
+      document.getElementById('properties')?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      setIntent(
+        finderTab === 'sell'
+          ? 'Selling my land'
+          : 'Building on my land (JV / Turnkey)'
+      );
+      setForm((prev) => ({
+        ...prev,
+        city: finderCity === 'All Cities' ? 'Mumbai' : finderCity,
+        details: finderExtra || prev.details,
+      }));
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   const handleNavHover = (el: HTMLElement | null) => {
@@ -162,41 +200,33 @@ function App() {
     });
   };
 
-  const submitEnquiry = (e: FormEvent) => {
+  const submitCallback = (e: FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
       setFormShake(true);
-      window.setTimeout(() => setFormShake(false), 480);
+      window.setTimeout(() => setFormShake(false), 450);
       return;
     }
-    const details = [
+    setCallbackSent(true);
+  };
+
+  const sendWhatsApp = () => {
+    if (!form.name.trim()) {
+      setFormShake(true);
+      window.setTimeout(() => setFormShake(false), 450);
+      return;
+    }
+    const msg = [
+      `Hello Aurella Estates, I'd like to discuss a requirement.`,
       `Name: ${form.name.trim()}`,
-      `Intent: ${intent}`,
+      form.phone ? `Phone: ${form.phone}` : '',
+      `Requirement: ${intent}`,
       `City: ${form.city}`,
-    ];
-    if (intent === 'Buy Plot / Property') {
-      details.push(
-        `Property type: ${form.property}`,
-        `Budget: ${form.budget || 'To be discussed'}`
-      );
-    }
-    if (intent === 'Sell My Land') {
-      details.push(
-        `Approx. land area: ${form.area || 'To be discussed'}`,
-        `Land category: ${form.landCategory}`
-      );
-    }
-    if (intent === 'Construction / JV Partnership') {
-      details.push(
-        `Land size: ${form.area || 'To be discussed'}`,
-        `Scope: ${form.scope}`
-      );
-    }
-    window.open(
-      wa(`Hello Aurella Estates, I'd like to discuss a requirement.\n\n${details.join('\n')}`),
-      '_blank',
-      'noopener,noreferrer'
-    );
+      form.details ? `Details: ${form.details}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    window.open(wa(msg), '_blank', 'noopener,noreferrer');
   };
 
   const copyPhone = async () => {
@@ -209,7 +239,6 @@ function App() {
     }
   };
 
-  // Scroll tracking for sticky header shrink (#262), progress bar, & hero parallax (#86)
   useEffect(() => {
     const onScroll = () => {
       const top = window.scrollY;
@@ -224,27 +253,6 @@ function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Desktop-only subtle cursor spotlight (#216)
-  useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    let raf = 0;
-    const onMove = (e: MouseEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        if (bgRef.current) {
-          bgRef.current.style.setProperty('--mx', `${e.clientX}px`);
-          bgRef.current.style.setProperty('--my', `${e.clientY}px`);
-        }
-      });
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('mousemove', onMove);
-    };
-  }, []);
-
-  // Scroll reveal (#26)
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>('.reveal');
     const observer = new IntersectionObserver(
@@ -261,25 +269,6 @@ function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Pinned Architectural Showcase scroll-sync (#28)
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = Number((entry.target as HTMLElement).dataset.stage);
-            if (!Number.isNaN(idx)) setActiveStage(idx);
-          }
-        });
-      },
-      { rootMargin: '-32% 0px -42% 0px', threshold: 0.15 }
-    );
-    stageRefs.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -292,24 +281,17 @@ function App() {
   }, []);
 
   const currentStage = processStages[activeStage];
+  const currentReview = testimonials[reviewIdx];
 
   return (
-    <>
-      {/* Restrained Quiet-Luxury Atmospheric Background (#197, #200, #215, #216) */}
-      <div className="site-bg" ref={bgRef} aria-hidden="true">
-        <div className="bg-mesh" />
-        <div className="bg-spotlight" />
-        <div className="bg-grid-layer" />
-        <div className="bg-noise" />
-      </div>
-
+    <div className="page-shell" id="top">
       <div
         className="scroll-progress"
         style={{ width: `${scrollProgress}%` }}
         aria-hidden="true"
       />
 
-      {/* Sticky Shrinking Header (#262) + Sliding Underline Nav (#259) */}
+      {/* Overlaid Editorial Header */}
       <header className={`nav-wrap ${scrolled ? 'scrolled' : ''}`}>
         <nav className="nav container">
           <Brand />
@@ -320,13 +302,13 @@ function App() {
               setNavIndicator((prev) => ({ ...prev, opacity: 0 }))
             }
           >
-            {NAV_ITEMS.map((x) => (
+            {NAV_ITEMS.map((item) => (
               <a
-                key={x}
-                href={`#${x.toLowerCase()}`}
+                key={item.label}
+                href={item.href}
                 onMouseEnter={(e) => handleNavHover(e.currentTarget)}
               >
-                {x}
+                {item.label}
               </a>
             ))}
             <span
@@ -340,12 +322,8 @@ function App() {
             />
           </div>
           <div className="nav-actions">
-            <a className="nav-phone" href={`tel:${company.phoneRaw}`}>
-              <Phone size={15} />
-              {company.phoneDisplay}
-            </a>
-            <a className="button button-gold nav-cta" href="#consult">
-              Book Site Visit <ArrowUpRight size={15} />
+            <a className="nav-cta" href="#contact">
+              BOOK A CONSULTATION <ArrowUpRight size={14} />
             </a>
           </div>
           <button
@@ -353,380 +331,297 @@ function App() {
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle navigation"
           >
-            {menuOpen ? <X /> : <Menu />}
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </nav>
       </header>
 
-      {/* Mobile Drawer Slide (#255) & Staggered Reveal (#252) */}
+      {/* Mobile Drawer */}
       <div
         className={`mobile-drawer-backdrop ${menuOpen ? 'open' : ''}`}
         onClick={() => setMenuOpen(false)}
         aria-hidden={!menuOpen}
       >
-        <div
-          className="mobile-drawer"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="mobile-drawer" onClick={(e) => e.stopPropagation()}>
           <div className="mobile-drawer-head">
-            <span>NAVIGATION</span>
+            <span>MENU</span>
             <button onClick={() => setMenuOpen(false)} aria-label="Close menu">
               <X size={20} />
             </button>
           </div>
           <div className="mobile-drawer-links">
-            {NAV_ITEMS.map((x, idx) => (
+            {NAV_ITEMS.map((item, idx) => (
               <a
-                key={x}
-                href={`#${x.toLowerCase()}`}
-                style={{ transitionDelay: `${idx * 55}ms` }}
+                key={item.label}
+                href={item.href}
+                style={{ transitionDelay: `${idx * 50}ms` }}
                 onClick={() => setMenuOpen(false)}
               >
                 <span>0{idx + 1}</span>
-                {x}
+                {item.label}
               </a>
             ))}
           </div>
           <div className="mobile-drawer-footer">
             <a className="mobile-drawer-phone" href={`tel:${company.phoneRaw}`}>
-              <Phone size={16} /> {company.phoneDisplay}
+              <Phone size={15} /> {company.phoneDisplay}
             </a>
             <a
-              className="button button-gold mobile-drawer-cta"
-              href="#consult"
+              className="btn-solid mobile-drawer-cta"
+              href="#contact"
               onClick={() => setMenuOpen(false)}
             >
-              Book Site Visit <ArrowUpRight size={16} />
+              BOOK A CONSULTATION <ArrowUpRight size={15} />
             </a>
           </div>
         </div>
       </div>
 
-      <main className="site-main">
-        {/* Hero with Curtain Reveal (#77), Line-by-Line Mask (#53/#56), Parallax (#86) & Light Beam (#215) */}
-        <section className="hero" id="home">
-          <div className="hero-beam" aria-hidden="true" />
+      <main>
+        {/* Hero Section */}
+        <section className="hero">
           <div
-            className="hero-image-wrap"
+            className="hero-bg-wrap"
             style={{ transform: `translate3d(0, ${scrollY * 0.14}px, 0)` }}
           >
-            <div className="hero-image" />
+            <div className="hero-bg" />
           </div>
+          <div className="hero-scrim" />
 
-          <div className="container hero-content">
-            <div className="hero-split">
-              <div className="hero-left">
-                <div className="eyebrow hero-eyebrow hero-anim-1">
-                  <span className="eyebrow-line draw-line" /> REAL ESTATE · BUY &amp; SELL LAND · BUILD
-                  <span className="eyebrow-city">MUMBAI · BANGALORE · PUNE</span>
-                </div>
-                <div className="hero-copy">
-                  <h1>
-                    <span className="line-mask">
-                      <span className="line-inner line-1">Buy Clear-Title Land.</span>
-                    </span>
-                    <span className="line-mask">
-                      <span className="line-inner line-2">
-                        <em>Sell Fast. Build Right.</em>
-                      </span>
-                    </span>
-                  </h1>
-                  <p className="hero-lead hero-anim-3">
-                    Buy verified plots, sell your land directly, or build homes
-                    and offices—with 30-year title checks and RERA approvals.
-                  </p>
-                  <div className="hero-buttons hero-anim-4">
-                    <a className="button button-gold" href="#projects">
-                      Browse Plots &amp; Properties <span className="button-count">08</span>
-                      <ArrowUpRight size={17} />
-                    </a>
-                    <a
-                      className="button button-outline"
-                      href={wa(
-                        'Hello Aurella Estates, I would like to sell my land or get free property advice.'
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <MessageCircle size={17} /> Sell Your Land / Free Advice
-                    </a>
-                  </div>
-                  <div className="hero-note hero-anim-4">
-                    <ShieldCheck size={16} /> 100% Verified Papers · Zero Middlemen
-                  </div>
-                </div>
+          <div className="container hero-inner">
+            <div className="hero-copy">
+              <div className="eyebrow eyebrow-light hero-anim-1">
+                <span className="eyebrow-line" />
+                INDEPENDENT LAND &amp; REAL ESTATE ADVISORY
               </div>
-
-              <div className="hero-spotlight hero-anim-4">
-                <div className="spotlight-header">
-                  <span className="status-pill ongoing">
-                    <i /> Featured Property
+              <h1>
+                <span className="line-mask">
+                  <span className="line-inner line-1">Buy clear-title land.</span>
+                </span>
+                <span className="line-mask">
+                  <span className="line-inner line-2">
+                    <em>Sell fast. Build right.</em>
                   </span>
-                  <span className="spotlight-city">{featuredProject.city}</span>
-                </div>
-                <div className="spotlight-img-wrap">
-                  <img
-                    src={featuredProject.image}
-                    alt={featuredProject.name}
-                  />
-                  <span className="spotlight-price">
-                    {featuredProject.price}
-                  </span>
-                </div>
-                <div className="spotlight-body">
-                  <div className="spotlight-loc">
-                    <MapPin size={13} /> {featuredProject.locality}
-                  </div>
-                  <h3>{featuredProject.name}</h3>
-                  <p>
-                    {featuredProject.type} · {featuredProject.area}
-                  </p>
-                  <div className="spotlight-meta">
-                    <span>{featuredProject.inventory}</span>
-                    <span>{featuredProject.milestone}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="spotlight-btn"
-                    onClick={() => openProject(featuredProject)}
-                  >
-                    View Property &amp; Pricing <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="container metric-strip">
-            {company.metrics.map((m) => (
-              <div className="metric" key={m.label}>
-                <AnimatedMetric
-                  value={m.value}
-                  suffix={m.suffix}
-                  decimals={m.decimals}
-                  pad={m.pad}
-                />
-                <div className="metric-label">{m.label}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <div className="trust-marquee" aria-label="Compliance and approvals">
-          <div className="marquee-track">
-            {[...trustSignals, ...trustSignals].map((item, idx) => (
-              <span className="marquee-item" key={`${item}-${idx}`}>
-                <ShieldCheck size={14} /> {item}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <section className="intro section-pad" id="about">
-          <div className="container intro-grid">
-            <div className="intro-visual reveal curtain-reveal">
-              <img
-                src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"
-                alt="Modern architecture and landscaped property by Aurella Estates"
-              />
-              <div className="visual-caption">
-                <span className="caption-index">AE / 01</span>
-                <span>Thoughtful land. Enduring value.</span>
-              </div>
-              <div className="visual-stamp">
-                <span>ESTATE</span>
-                <b>AE</b>
-                <span>DEVELOPMENT</span>
-              </div>
-            </div>
-            <div className="intro-copy reveal">
-              <div className="eyebrow">
-                <span className="eyebrow-line draw-line" /> WHY CHOOSE AURELLA
-              </div>
-              <h2 className="word-reveal">
-                Simple, safe real estate
-                <br />
-                <em>for buyers &amp; landowners.</em>
-              </h2>
-              <p className="section-lead">
-                We verify every document, offer an honest price, and guide you
-                from your first site visit to registration.
+                </span>
+              </h1>
+              <p className="hero-sub hero-anim-3">
+                Verified residential plots, direct land buying, and turnkey
+                construction across Mumbai, Bangalore &amp; Pune — backed by
+                30-year title checks and RERA approvals.
               </p>
-              <div className="pillar-list">
-                <div className="pillar">
-                  <span className="pillar-icon">
-                    <FileCheck2 />
-                  </span>
-                  <div>
-                    <h3>Verified Land Papers</h3>
-                    <p>
-                      30 years of ownership records, 7/12 extracts, and
-                      boundaries checked before every deal.
-                    </p>
-                  </div>
-                </div>
-                <div className="pillar">
-                  <span className="pillar-icon">
-                    <HardHat />
-                  </span>
-                  <div>
-                    <h3>Direct Land Buying</h3>
-                    <p>
-                      Fair valuation and direct purchase or partnership for
-                      agricultural, NA, and city land.
-                    </p>
-                  </div>
-                </div>
-                <div className="pillar">
-                  <span className="pillar-icon">
-                    <Compass />
-                  </span>
-                  <div>
-                    <h3>Ready Plots &amp; Builds</h3>
-                    <p>
-                      Gated plots with roads, water, and power, plus complete
-                      home and office construction.
-                    </p>
-                  </div>
-                </div>
+              <div className="hero-actions hero-anim-4">
+                <a className="btn-light" href="#properties">
+                  EXPLORE PROPERTIES <ArrowUpRight size={15} />
+                </a>
+                <a
+                  className="text-cta-light"
+                  href="#contact"
+                  onClick={() => setIntent('Selling my land')}
+                >
+                  SELL YOUR LAND <ArrowRight size={15} />
+                </a>
               </div>
-              <a className="text-link draw-underline" href="#consult">
-                Talk to a property advisor <ArrowUpRight size={16} />
+            </div>
+
+            <div className="hero-bottom-bar hero-anim-4">
+              <a href="#services" className="scroll-cue">
+                <span>SCROLL</span>
+                <i />
               </a>
+              <div className="proof-strip">
+                <div className="proof-item">
+                  <AnimatedMetric value={1420} suffix="+" />
+                  <div className="proof-label">Acres developed</div>
+                </div>
+                <div className="proof-item">
+                  <AnimatedMetric value={350} suffix="+" />
+                  <div className="proof-label">Successful deals</div>
+                </div>
+                <div className="proof-item">
+                  <AnimatedMetric value={4.9} suffix="★" decimals={1} />
+                  <div className="proof-label">Client rating</div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Pinned Architectural Showcase (#28 + #81 Crossfade) */}
-        <section className="process section-pad" id="process">
+        {/* Floating Finder Bar Overlapping Hero */}
+        <section className="finder-wrap" aria-label="Property and land finder">
           <div className="container">
-            <div className="section-heading reveal">
-              <div>
-                <div className="eyebrow">
-                  <span className="eyebrow-line draw-line" /> HOW IT WORKS
-                </div>
-                <h2>
-                  4 simple steps from
-                  <br />
-                  <em>first call to registration.</em>
-                </h2>
-              </div>
-              <p>
-                Four clear steps from your first enquiry to Sub-Registrar
-                handover.
-              </p>
-            </div>
-
-            <div className="pinned-showcase">
-              <div className="pinned-media">
-                <div className="pinned-frame">
-                  {processStages.map((st, idx) => (
-                    <img
-                      key={st.step}
-                      src={st.image}
-                      alt={st.title}
-                      className={`crossfade-img ${activeStage === idx ? 'active' : ''}`}
-                    />
-                  ))}
-                  <div className="pinned-overlay">
-                    <span className="pinned-badge">
-                      <Layers size={14} /> STAGE {currentStage.step} ·{' '}
-                      {currentStage.duration}
-                    </span>
-                    <div className="pinned-meta">
-                      <small>{currentStage.locationTag}</small>
-                      <h4>{currentStage.title}</h4>
-                    </div>
-                  </div>
-                </div>
+            <form className="finder-card" onSubmit={handleFinderSubmit}>
+              <div className="finder-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={finderTab === 'buy'}
+                  className={finderTab === 'buy' ? 'active' : ''}
+                  onClick={() => setFinderTab('buy')}
+                >
+                  BUY PLOT / HOME
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={finderTab === 'sell'}
+                  className={finderTab === 'sell' ? 'active' : ''}
+                  onClick={() => setFinderTab('sell')}
+                >
+                  SELL YOUR LAND
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={finderTab === 'build'}
+                  className={finderTab === 'build' ? 'active' : ''}
+                  onClick={() => setFinderTab('build')}
+                >
+                  BUILD / JV
+                </button>
               </div>
 
-              <div className="pinned-narrative">
-                {processStages.map((st, idx) => (
-                  <div
-                    key={st.step}
-                    ref={(el) => {
-                      stageRefs.current[idx] = el;
-                    }}
-                    data-stage={idx}
-                    className={`stage-card ${activeStage === idx ? 'active' : ''}`}
-                    onClick={() => setActiveStage(idx)}
+              <div className="finder-fields">
+                <div className="finder-field">
+                  <label htmlFor="f-city">LOCATION</label>
+                  <select
+                    id="f-city"
+                    value={finderCity}
+                    onChange={(e) => setFinderCity(e.target.value)}
                   >
-                    <div className="stage-card-head">
-                      <span className="process-num">{st.step}</span>
-                      <div>
-                        <small>{st.duration}</small>
-                        <h3>{st.title}</h3>
-                      </div>
-                    </div>
-                    <p>{st.description}</p>
-                    <ul className="stage-deliverables">
-                      {st.deliverables.map((d) => (
-                        <li key={d}>
-                          <CheckCircle2 size={15} />
-                          {d}
-                        </li>
-                      ))}
-                    </ul>
+                    <option value="All Cities">All cities (MUM · BLR · PUN)</option>
+                    <option value="Mumbai">Mumbai &amp; Navi Mumbai</option>
+                    <option value="Bangalore">Bangalore</option>
+                    <option value="Pune">Pune</option>
+                  </select>
+                </div>
+
+                {finderTab === 'buy' ? (
+                  <div className="finder-field">
+                    <label htmlFor="f-type">PROPERTY TYPE</label>
+                    <select
+                      id="f-type"
+                      value={finderType}
+                      onChange={(e) => setFinderType(e.target.value)}
+                    >
+                      <option value="All Types">All property types</option>
+                      <option value="Plots">Residential &amp; NA Plots</option>
+                      <option value="Homes">1 &amp; 2 BHK Apartments</option>
+                      <option value="Commercial">Offices &amp; Industrial</option>
+                    </select>
                   </div>
-                ))}
+                ) : (
+                  <div className="finder-field">
+                    <label htmlFor="f-extra">
+                      {finderTab === 'sell' ? 'LAND TYPE' : 'PROJECT SCOPE'}
+                    </label>
+                    <select
+                      id="f-extra"
+                      value={finderExtra}
+                      onChange={(e) => setFinderExtra(e.target.value)}
+                    >
+                      {finderTab === 'sell' ? (
+                        <>
+                          <option value="Agricultural Land">Agricultural Land</option>
+                          <option value="NA / Converted Plot">NA / Converted Land</option>
+                          <option value="City / Commercial Parcel">City / Commercial Land</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="Gated Plotted Layout">Gated Plotted Layout</option>
+                          <option value="Residential / Commercial Build">Residential / Commercial Build</option>
+                          <option value="Joint Venture Partnership">Joint Venture (JV)</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                )}
+
+                <div className="finder-field">
+                  <label htmlFor="f-budget">
+                    {finderTab === 'buy' ? 'BUDGET' : 'APPROX. AREA'}
+                  </label>
+                  {finderTab === 'buy' ? (
+                    <select id="f-budget">
+                      <option>Any budget</option>
+                      <option>₹60L – ₹1 Cr</option>
+                      <option>₹1 Cr – ₹2 Cr</option>
+                      <option>₹2 Cr+</option>
+                    </select>
+                  ) : (
+                    <input
+                      id="f-budget"
+                      placeholder="e.g. 2.5 acres / 10,000 sq ft"
+                      value={finderExtra}
+                      onChange={(e) => setFinderExtra(e.target.value)}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+
+              <button type="submit" className="finder-submit">
+                <Search size={15} />
+                {finderTab === 'buy'
+                  ? 'SEARCH PROPERTIES'
+                  : 'GET FREE VALUATION & ADVICE'}
+              </button>
+            </form>
           </div>
         </section>
 
-        <section className="services section-pad" id="verticals">
+        {/* Services Band (Warm Paper) */}
+        <section className="band-paper section-pad" id="services">
           <div className="container">
-            <div className="section-heading reveal">
+            <div className="section-head reveal">
               <div>
                 <div className="eyebrow">
-                  <span className="eyebrow-line draw-line" /> HOW WE CAN HELP YOU
+                  <span className="eyebrow-line" /> OUR EXPERTISE
                 </div>
                 <h2>
-                  Buy, sell, or build
-                  <br />
-                  <em>all in one place.</em>
+                  One team. <em>Every move.</em>
                 </h2>
               </div>
-              <p>
-                Buying, selling, or building—one team handles every step.
+              <p className="section-sub">
+                Whether you are buying your first plot, selling family land, or
+                constructing a building—every deal gets the same legal clarity
+                and personal care.
               </p>
             </div>
-            <div className="service-grid">
+
+            <div className="services-grid">
               {services.map((s, i) => (
                 <article
-                  className="service-card reveal"
                   key={s.number}
-                  style={{ transitionDelay: `${i * 90}ms` }}
+                  className={`service-card reveal ${i === 1 ? 'inverted' : ''}`}
+                  style={{ transitionDelay: `${i * 80}ms` }}
                 >
-                  <div className="service-top">
-                    <span>{s.number} / 03</span>
-                    {i === 0 ? (
-                      <LandPlot />
-                    ) : i === 1 ? (
-                      <Building2 />
-                    ) : (
-                      <ShieldCheck />
-                    )}
-                  </div>
-                  <div className="service-audience">{s.audience}</div>
+                  <div className="service-num">{s.number}</div>
                   <h3>{s.title}</h3>
                   <p>{s.description}</p>
-                  <ul>
+                  <ul className="service-bullets">
                     {s.items.map((item) => (
                       <li key={item}>
-                        <Check size={15} />
-                        {item}
+                        <CheckCircle2 size={14} /> {item}
                       </li>
                     ))}
                   </ul>
                   <a
-                    href={wa(baseMessage(s.title))}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="service-link"
+                    className="service-action"
+                    href={
+                      i === 0
+                        ? '#properties'
+                        : '#contact'
+                    }
+                    onClick={() => {
+                      if (i === 1) setIntent('Selling my land');
+                      if (i === 2) setIntent('Building on my land (JV / Turnkey)');
+                    }}
                   >
-                    Inquire via WhatsApp <ArrowUpRight size={16} />
+                    {i === 0
+                      ? 'EXPLORE PLOTS & HOMES'
+                      : i === 1
+                        ? 'SELL YOUR LAND'
+                        : 'DISCUSS A PROJECT'}{' '}
+                    <ArrowRight size={14} />
                   </a>
                 </article>
               ))}
@@ -734,167 +629,196 @@ function App() {
           </div>
         </section>
 
-        <section className="portfolio section-pad" id="projects">
+        {/* Properties Band (Soft Cream) */}
+        <section className="band-cream section-pad" id="properties">
           <div className="container">
-            <div className="section-heading reveal">
+            <div className="section-head reveal">
               <div>
                 <div className="eyebrow">
-                  <span className="eyebrow-line draw-line" /> PLOTS, HOMES &amp; OFFICES
+                  <span className="eyebrow-line" /> HANDPICKED OPPORTUNITIES
                 </div>
                 <h2>
-                  Verified properties
-                  <br />
-                  <em>ready for you.</em>
+                  Verified <em>properties</em>
                 </h2>
               </div>
-              <p>
-                Click any property for plot sizes, prices, and RERA details.
-              </p>
-            </div>
-            <div className="filters reveal">
-              <div className="filter-tabs">
-                {['All Projects', 'Active Projects', 'Completed Projects'].map(
-                  (t) => (
-                    <button
-                      key={t}
-                      className={status === t ? 'active' : ''}
-                      onClick={() => setStatus(t)}
-                    >
-                      {t}
-                      <span>
+              <div className="filter-bar">
+                <div className="filter-group">
+                  {['All Projects', 'Active Projects', 'Completed Projects'].map(
+                    (t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className={status === t ? 'active' : ''}
+                        onClick={() => setStatus(t)}
+                      >
                         {t === 'All Projects'
-                          ? '08'
+                          ? 'All'
                           : t === 'Active Projects'
-                            ? '02'
-                            : '06'}
-                      </span>
+                            ? 'Ongoing'
+                            : 'Completed'}
+                      </button>
+                    )
+                  )}
+                </div>
+                <div className="filter-group">
+                  {['All Cities', 'Mumbai', 'Bangalore', 'Pune'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={city === c ? 'active' : ''}
+                      onClick={() => setCity(c)}
+                    >
+                      {c}
                     </button>
-                  )
-                )}
-              </div>
-              <div className="city-filters">
-                <MapPin size={15} />
-                {['All Cities', 'Mumbai', 'Bangalore', 'Pune'].map((c) => (
-                  <button
-                    key={c}
-                    className={city === c ? 'active' : ''}
-                    onClick={() => setCity(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
+
             <div className="project-grid">
               {visibleProjects.map((p, i) => (
                 <button
+                  type="button"
+                  key={`${status}-${city}-${typeFilter}-${p.id}`}
                   className="project-card"
-                  key={`${status}-${city}-${p.id}`}
+                  style={{ animationDelay: `${i * 55}ms` }}
                   onClick={() => openProject(p)}
-                  style={{ animationDelay: `${i * 65}ms` }}
                 >
                   <div className="project-photo">
                     <img
                       src={p.image}
-                      alt={`${p.name} development in ${p.city}`}
+                      alt={`${p.name} in ${p.city}`}
                       loading="lazy"
                     />
                     <span
-                      className={`status-pill ${p.status === 'Active' ? 'ongoing' : 'complete'}`}
+                      className={`tag-pill ${p.status === 'Active' ? 'live' : ''}`}
                     >
-                      <i />{' '}
                       {p.status === 'Active' ? 'Ongoing' : 'Completed'}
                     </span>
-                    <span className="city-badge">{p.city}</span>
-                    <span className="price-pill">{p.price}</span>
-                    <span className="project-open" aria-hidden="true">
-                      <ArrowUpRight size={18} />
-                    </span>
+                    <span className="city-tag">{p.city}</span>
                   </div>
-                  <div className="project-info">
-                    <div className="project-location">
-                      <MapPin size={14} />
-                      <span>{p.locality}</span>
-                      <span className="loc-dot">•</span>
-                      <span className="project-type-inline">{p.type}</span>
+                  <div className="project-body">
+                    <div className="project-loc">
+                      <MapPin size={13} /> {p.locality} · <span>{p.type}</span>
                     </div>
-                    <h3>{p.name}</h3>
+                    <div className="project-title-row">
+                      <h3>{p.name}</h3>
+                      <strong className="project-price">{p.price}</strong>
+                    </div>
                     <p className="project-summary">{p.summary}</p>
-                    <ul className="project-card-highlights">
+                    <ul className="project-highlights">
                       {p.highlights.slice(0, 2).map((h) => (
                         <li key={h}>
-                          <CheckCircle2 size={14} />
-                          <span>{h}</span>
+                          <CheckCircle2 size={14} /> {h}
                         </li>
                       ))}
                     </ul>
-                    <div className="project-meta">
-                      <div>
-                        <small>AREA</small>
-                        <b>{p.area}</b>
-                      </div>
-                      <div>
-                        <small>STATUS</small>
-                        <b>{p.inventory}</b>
-                      </div>
-                      <div className="project-cta-label">
-                        View Details <ArrowUpRight size={14} />
-                      </div>
+                    <div className="project-foot">
+                      <span>{p.area}</span>
+                      <span>{p.inventory}</span>
+                      <span className="view-link">
+                        VIEW DETAILS <ArrowUpRight size={14} />
+                      </span>
                     </div>
                   </div>
                 </button>
               ))}
             </div>
-            <div className="portfolio-foot">
-              <span>
-                SHOWING {String(visibleProjects.length).padStart(2, '0')} OF 08
-                DEVELOPMENTS
-              </span>
-              <a href="#consult" className="text-link draw-underline">
-                Request project brochure &amp; site visit{' '}
-                <ArrowUpRight size={15} />
-              </a>
-            </div>
           </div>
         </section>
 
-        <section className="presence section-pad" id="branches">
+        {/* How It Works — Split Editorial Showcase */}
+        <section className="split-feature" id="process">
+          <div className="split-media">
+            {processStages.map((st, idx) => (
+              <img
+                key={st.step}
+                src={st.image}
+                alt={st.title}
+                className={`crossfade-img ${activeStage === idx ? 'active' : ''}`}
+              />
+            ))}
+            <div className="split-media-badge">
+              <Layers size={14} /> STEP {currentStage.step} · {currentStage.duration}
+            </div>
+          </div>
+          <div className="split-content">
+            <div className="eyebrow eyebrow-light">
+              <span className="eyebrow-line" /> HOW IT WORKS
+            </div>
+            <h2>
+              Four simple steps. <em>Zero guesswork.</em>
+            </h2>
+            <p className="split-lead">
+              Click any step below to see how we take a property from initial
+              site check to Sub-Registrar handover.
+            </p>
+            <div className="step-selector">
+              {processStages.map((st, idx) => (
+                <button
+                  key={st.step}
+                  type="button"
+                  className={`step-btn ${activeStage === idx ? 'active' : ''}`}
+                  onClick={() => setActiveStage(idx)}
+                >
+                  <span>{st.step}</span>
+                  <b>{st.title}</b>
+                </button>
+              ))}
+            </div>
+            <div className="step-detail" key={currentStage.step}>
+              <p>{currentStage.description}</p>
+              <ul>
+                {currentStage.deliverables.map((d) => (
+                  <li key={d}>
+                    <CheckCircle2 size={15} /> {d}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <a className="btn-light" href="#contact">
+              BOOK A FREE SITE VISIT <ArrowUpRight size={15} />
+            </a>
+          </div>
+        </section>
+
+        {/* Offices & Advisory (Warm Paper) */}
+        <section className="band-paper section-pad" id="about">
           <div className="container">
-            <div className="section-heading reveal">
+            <div className="section-head reveal">
               <div>
                 <div className="eyebrow">
-                  <span className="eyebrow-line draw-line" /> VISIT OUR OFFICES
+                  <span className="eyebrow-line" /> REGIONAL OFFICES
                 </div>
                 <h2>
-                  Meet our local teams
-                  <br />
-                  <em>in person.</em>
+                  Local insight. <em>Personal service.</em>
                 </h2>
               </div>
-              <p>
-                Visit our city desks to check papers, discuss pricing, or book a
-                site visit.
+              <p className="section-sub">
+                Meet our acquisition, legal, and property advisory teams in
+                Mumbai, Bangalore, or Pune.
               </p>
             </div>
-            <div className="branch-grid">
+
+            <div className="branches-grid">
               {branches.map((b, i) => (
                 <article
-                  className="branch-card reveal"
                   key={b.city}
-                  style={{ transitionDelay: `${i * 90}ms` }}
+                  className="branch-card reveal"
+                  style={{ transitionDelay: `${i * 80}ms` }}
                 >
-                  <div className="branch-number">0{i + 1} — REGIONAL OFFICE</div>
-                  <div className="branch-icon">
-                    <MapPin />
+                  <div className="branch-top">
+                    <span>0{i + 1}</span>
+                    <MapPin size={18} />
                   </div>
                   <h3>{b.city}</h3>
                   <p>{b.focus}</p>
-                  <div className="branch-address">
-                    <span>OFFICE ADDRESS</span>
+                  <div className="branch-addr">
+                    <small>OFFICE ADDRESS</small>
                     <b>{b.address}</b>
-                    <small className="branch-hours">
+                    <span>
                       <Clock size={12} /> {b.hours}
-                    </small>
+                    </span>
                   </div>
                   <a
                     href={wa(
@@ -903,7 +827,7 @@ function App() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Connect with {b.city} Desk <ArrowUpRight size={15} />
+                    CONNECT WITH {b.city.toUpperCase()} <ArrowUpRight size={14} />
                   </a>
                 </article>
               ))}
@@ -911,312 +835,222 @@ function App() {
           </div>
         </section>
 
-        <section className="reviews section-pad" id="reviews">
-          <div className="container reviews-layout">
-            <div className="reviews-heading reveal">
-              <div className="eyebrow">
-                <span className="eyebrow-line draw-line" /> REAL CLIENT STORIES
-              </div>
-              <h2>
-                Why families &amp; landowners
-                <br />
-                <em>trust us.</em>
-              </h2>
-              <div className="rating-lockup">
-                <div className="rating-number">
-                  4.9 <span>★</span>
-                </div>
+        {/* Client Stories Carousel (Soft Cream) */}
+        <section className="band-cream testimonial-section">
+          <div className="container testimonial-inner reveal">
+            <div className="eyebrow center-eyebrow">
+              <span className="eyebrow-line" /> CLIENT STORIES
+            </div>
+            <h2>
+              Trusted for the moves <em>that matter most.</em>
+            </h2>
+            <div className="quote-box" key={currentReview.name}>
+              <p className="quote-text">“{currentReview.quote}”</p>
+              <div className="quote-author">
+                <span className="author-initials">
+                  {currentReview.name
+                    .split(' ')
+                    .filter((w) => /^[A-Z]/.test(w))
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join('')}
+                </span>
                 <div>
-                  <div className="stars">★★★★★</div>
+                  <b>{currentReview.name}</b>
                   <small>
-                    Rated by 350+ plot buyers, landowners &amp; partners
+                    {currentReview.role} · {currentReview.project}
                   </small>
                 </div>
               </div>
             </div>
-            <div className="review-list">
-              {testimonials.map((t, i) => (
-                <article
-                  className="review-card reveal"
-                  key={t.name}
-                  style={{ transitionDelay: `${i * 90}ms` }}
-                >
-                  <Quote className="quote-mark" />
-                  <div className="review-role">{t.role}</div>
-                  <p>“{t.quote}”</p>
-                  <div className="review-author">
-                    <span className="author-dot">0{i + 1}</span>
-                    <div>
-                      <b>{t.name}</b>
-                      <small>{t.project}</small>
-                    </div>
-                    <span className="review-verified">
-                      <CheckCircle2 size={13} /> Verified Client
-                    </span>
-                  </div>
-                </article>
-              ))}
+            <div className="carousel-controls">
+              <button
+                type="button"
+                aria-label="Previous review"
+                onClick={() =>
+                  setReviewIdx(
+                    (reviewIdx - 1 + testimonials.length) % testimonials.length
+                  )
+                }
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <span>
+                0{reviewIdx + 1} / 0{testimonials.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Next review"
+                onClick={() =>
+                  setReviewIdx((reviewIdx + 1) % testimonials.length)
+                }
+              >
+                <ArrowRight size={16} />
+              </button>
             </div>
           </div>
         </section>
 
-        <section className="consult section-pad" id="consult">
-          <div className="container consult-wrap">
-            <div className="consult-copy reveal">
-              <div className="eyebrow">
-                <span className="eyebrow-line draw-line" /> TALK TO US TODAY
+        {/* Contact / Consultation Band (Deep Forest) */}
+        <section className="contact-band section-pad" id="contact">
+          <div className="container contact-grid">
+            <div className="contact-copy reveal">
+              <div className="eyebrow eyebrow-light">
+                <span className="eyebrow-line" /> START A CONVERSATION
               </div>
               <h2>
-                Looking to buy, sell,
-                <br />
-                <em>or build on land?</em>
+                Your next move starts <em>here.</em>
               </h2>
               <p>
-                Share what you need—our local advisor will reply with matching
-                plots or a free land valuation.
+                Tell us whether you want to buy a plot, sell your land, or
+                discuss a construction partnership. You’ll hear back from our
+                local advisor within one business day.
               </p>
-              <div className="consult-contact">
+              <div className="contact-direct">
                 <a href={`tel:${company.phoneRaw}`}>
-                  <Phone size={18} />
-                  <span>
-                    <small>CALL OUR DIRECT ADVISORY DESK</small>
-                    <b>{company.phoneDisplay}</b>
-                  </span>
+                  <Phone size={17} /> {company.phoneDisplay}
                 </a>
                 <button type="button" onClick={copyPhone}>
-                  <Clipboard size={15} />
-                  {copied ? 'Copied!' : 'Copy number'}
+                  <Clipboard size={14} /> {copied ? 'Copied!' : 'Copy number'}
                 </button>
               </div>
             </div>
+
             <form
-              className={`enquiry-form reveal ${formShake ? 'form-shake' : ''}`}
-              onSubmit={submitEnquiry}
+              className={`contact-form reveal ${formShake ? 'form-shake' : ''}`}
+              onSubmit={submitCallback}
               noValidate
             >
-              <div className="form-heading">
-                <div>
-                  <span>DIRECT CONSULTATION</span>
-                  <h3>How can we help?</h3>
-                </div>
-                <span className="form-step">
-                  <Sparkles size={14} /> Instant Connect
-                </span>
-              </div>
-              <label>Your requirement</label>
-              <div className="intent-options">
-                {[
-                  'Buy Plot / Property',
-                  'Sell My Land',
-                  'Construction / JV Partnership',
-                ].map((x) => (
+              {callbackSent ? (
+                <div className="callback-success">
+                  <CheckCircle2 size={32} />
+                  <h3>Request received</h3>
+                  <p>
+                    Thank you, <b>{form.name}</b>. Our {form.city} property
+                    advisor will reach out shortly regarding{' '}
+                    <b>{intent.toLowerCase()}</b>.
+                  </p>
                   <button
                     type="button"
-                    key={x}
-                    onClick={() => setIntent(x)}
-                    className={intent === x ? 'selected' : ''}
+                    className="btn-light"
+                    onClick={() => setCallbackSent(false)}
                   >
-                    {x}
-                    {intent === x && <CheckCircle2 size={15} />}
+                    SEND ANOTHER ENQUIRY
                   </button>
-                ))}
-              </div>
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="visitor-name">Your name *</label>
-                  <input
-                    id="visitor-name"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Enter your full name"
-                    className={formShake && !form.name.trim() ? 'input-error' : ''}
-                    required
-                  />
                 </div>
-                <div className="field">
-                  <label htmlFor="visitor-city">Preferred city</label>
-                  <select
-                    id="visitor-city"
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  >
-                    {['Mumbai', 'Bangalore', 'Pune'].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              {intent === 'Buy Plot / Property' && (
-                <div className="form-row">
-                  <div className="field">
-                    <label htmlFor="property-type">Property type</label>
-                    <select
-                      id="property-type"
-                      value={form.property}
-                      onChange={(e) =>
-                        setForm({ ...form, property: e.target.value })
-                      }
-                    >
-                      {[
-                        'Residential plot',
-                        'NA plot',
-                        'Commercial property',
-                        'Residential apartment',
-                      ].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
+              ) : (
+                <>
+                  <div className="form-grid-2">
+                    <div className="c-field">
+                      <label htmlFor="c-name">YOUR NAME *</label>
+                      <input
+                        id="c-name"
+                        placeholder="Your full name"
+                        value={form.name}
+                        onChange={(e) =>
+                          setForm({ ...form, name: e.target.value })
+                        }
+                        className={
+                          formShake && !form.name.trim() ? 'input-error' : ''
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="c-field">
+                      <label htmlFor="c-phone">PHONE OR WHATSAPP</label>
+                      <input
+                        id="c-phone"
+                        placeholder="+91 98XXX XXXXX"
+                        value={form.phone}
+                        onChange={(e) =>
+                          setForm({ ...form, phone: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="c-field">
+                      <label htmlFor="c-intent">I AM INTERESTED IN</label>
+                      <select
+                        id="c-intent"
+                        value={intent}
+                        onChange={(e) => setIntent(e.target.value)}
+                      >
+                        <option>Buying a plot or home</option>
+                        <option>Selling my land</option>
+                        <option>Building on my land (JV / Turnkey)</option>
+                        <option>Commercial office or shop</option>
+                      </select>
+                    </div>
+                    <div className="c-field">
+                      <label htmlFor="c-city">PREFERRED CITY</label>
+                      <select
+                        id="c-city"
+                        value={form.city}
+                        onChange={(e) =>
+                          setForm({ ...form, city: e.target.value })
+                        }
+                      >
+                        <option>Mumbai</option>
+                        <option>Bangalore</option>
+                        <option>Pune</option>
+                      </select>
+                    </div>
                   </div>
-                  <div className="field">
-                    <label htmlFor="budget">Budget range</label>
+                  <div className="c-field" style={{ marginTop: 14 }}>
+                    <label htmlFor="c-details">
+                      BUDGET, LAND SIZE OR LOCATION (OPTIONAL)
+                    </label>
                     <input
-                      id="budget"
-                      value={form.budget}
+                      id="c-details"
+                      placeholder="e.g. 2.5 acres in Chakan, or ₹80L plot in North Bengaluru"
+                      value={form.details}
                       onChange={(e) =>
-                        setForm({ ...form, budget: e.target.value })
+                        setForm({ ...form, details: e.target.value })
                       }
-                      placeholder="e.g. ₹75L – ₹1.5 Cr"
                     />
                   </div>
-                </div>
-              )}
-              {intent === 'Sell My Land' && (
-                <div className="form-row">
-                  <div className="field">
-                    <label htmlFor="land-area">Approx. land area</label>
-                    <input
-                      id="land-area"
-                      value={form.area}
-                      onChange={(e) =>
-                        setForm({ ...form, area: e.target.value })
-                      }
-                      placeholder="e.g. 2.5 acres"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="land-category">Land category</label>
-                    <select
-                      id="land-category"
-                      value={form.landCategory}
-                      onChange={(e) =>
-                        setForm({ ...form, landCategory: e.target.value })
-                      }
+                  <div className="contact-actions">
+                    <button type="submit" className="btn-light">
+                      REQUEST A CALLBACK <ArrowUpRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-outline-light"
+                      onClick={sendWhatsApp}
                     >
-                      {[
-                        'Agricultural',
-                        'NA / Converted',
-                        'Commercial / Industrial',
-                      ].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
+                      <MessageCircle size={15} /> SEND ON WHATSAPP
+                    </button>
                   </div>
-                </div>
+                </>
               )}
-              {intent === 'Construction / JV Partnership' && (
-                <div className="form-row">
-                  <div className="field">
-                    <label htmlFor="jv-area">Land size</label>
-                    <input
-                      id="jv-area"
-                      value={form.area}
-                      onChange={(e) =>
-                        setForm({ ...form, area: e.target.value })
-                      }
-                      placeholder="e.g. 5 acres"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="scope">Construction scope</label>
-                    <select
-                      id="scope"
-                      value={form.scope}
-                      onChange={(e) =>
-                        setForm({ ...form, scope: e.target.value })
-                      }
-                    >
-                      {[
-                        'Turnkey construction',
-                        'Plotted development',
-                        'Joint Venture (JV)',
-                        'Residential / commercial build',
-                      ].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-              <button className="button button-gold submit-button" type="submit">
-                Send details on WhatsApp <ArrowUpRight size={17} />
-              </button>
-              <p className="form-privacy">
-                <ShieldCheck size={14} /> Connects directly to our regional
-                advisory desk on WhatsApp.
-              </p>
             </form>
           </div>
         </section>
       </main>
 
+      {/* Footer */}
       <footer className="footer">
         <div className="container">
-          <div className="footer-main">
-            <div>
-              <Brand />
-              <p className="footer-tagline">
-                Land • Construction • Realty
-                <br />
-                Building institutional-grade clarity into every property
-                decision across Mumbai, Bangalore &amp; Pune.
-              </p>
-            </div>
-            <div className="footer-links">
-              <div>
-                <span>EXPLORE</span>
-                <a href="#about">About us</a>
-                <a href="#process">Delivery process</a>
-                <a href="#verticals">Our verticals</a>
-                <a href="#projects">Developments</a>
-              </div>
-              <div>
-                <span>CONNECT</span>
-                <a href="#branches">Regional offices</a>
-                <a href="#reviews">Client reviews</a>
-                <a href="#consult">Book a site visit</a>
-              </div>
-              <div>
-                <span>DIRECT DESK</span>
-                <a href={`tel:${company.phoneRaw}`}>{company.phoneDisplay}</a>
-                <a href={`mailto:${company.email}`}>{company.email}</a>
-                <a
-                  href={wa('Hello Aurella Estates, I would like to know more.')}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WhatsApp Advisory <ArrowUpRight size={13} />
+          <div className="footer-top">
+            <Brand />
+            <div className="footer-nav">
+              {NAV_ITEMS.map((item) => (
+                <a key={item.label} href={item.href}>
+                  {item.label}
                 </a>
-                <button type="button" onClick={copyPhone}>
-                  {copied ? 'Number Copied!' : 'Copy phone number'}
-                </button>
-              </div>
+              ))}
+              <a href={`tel:${company.phoneRaw}`}>{company.phoneDisplay}</a>
+              <a href={`mailto:${company.email}`}>{company.email}</a>
             </div>
           </div>
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} Aurella Estates Pvt. Ltd. All rights
-              reserved.
+              © {new Date().getFullYear()} Aurella Estates Pvt. Ltd. · Mumbai ·
+              Bangalore · Pune
             </span>
-            <span>Mumbai &nbsp;·&nbsp; Bangalore &nbsp;·&nbsp; Pune</span>
-            <a href="#home">BACK TO TOP ↑</a>
+            <span>
+              RERA registered developments · 30-year title verification
+            </span>
           </div>
-          <p className="disclaimer">
-            RERA &amp; Compliance Notice: Project specifications, plot
-            dimensions, pricing, and possession timelines are subject to
-            sanctioned plans and statutory approvals under MahaRERA / Karnataka
-            RERA. Please verify individual project fact sheets with our
-            advisory desk before allotment.
-          </p>
         </div>
       </footer>
 
@@ -1225,13 +1059,13 @@ function App() {
         href={wa('Hello Aurella Estates, I would like to make an enquiry.')}
         target="_blank"
         rel="noreferrer"
-        aria-label="Chat with Aurella Estates on WhatsApp"
+        aria-label="Chat on WhatsApp"
       >
         <MessageCircle size={20} />
-        <span>Let's talk</span>
+        <span>WhatsApp</span>
       </a>
 
-      {/* Detail Modal with Crossfade Gallery (#81) & Entrance Animation (#242) */}
+      {/* Property Detail Modal */}
       {selected && (
         <div
           className="modal-backdrop"
@@ -1251,7 +1085,7 @@ function App() {
               onClick={() => setSelected(null)}
               aria-label="Close project details"
             >
-              <X />
+              <X size={18} />
             </button>
             <div className="modal-image">
               {selected.gallery.map((imgUrl, idx) => (
@@ -1263,14 +1097,11 @@ function App() {
                 />
               ))}
               <span
-                className={`status-pill ${selected.status === 'Active' ? 'ongoing' : 'complete'}`}
+                className={`tag-pill ${selected.status === 'Active' ? 'live' : ''}`}
               >
-                <i />
-                {selected.status === 'Active'
-                  ? 'Ongoing Development'
-                  : 'Completed Project'}
+                {selected.status === 'Active' ? 'Ongoing' : 'Completed'}
               </span>
-              <div className="modal-gallery-dots" aria-label="Gallery slides">
+              <div className="modal-gallery-dots">
                 {selected.gallery.map((_, idx) => (
                   <button
                     key={idx}
@@ -1283,11 +1114,9 @@ function App() {
               </div>
             </div>
             <div className="modal-body">
-              <div className="project-location">
-                <MapPin size={14} />
-                <span>
-                  {selected.locality} • {selected.type}
-                </span>
+              <div className="project-loc">
+                <MapPin size={14} /> {selected.locality} ·{' '}
+                <span>{selected.type}</span>
               </div>
               <h2 id="modal-title">{selected.name}</h2>
 
@@ -1322,7 +1151,7 @@ function App() {
               </div>
 
               {modalTab === 'overview' && (
-                <div className="modal-tab-pane">
+                <div className="modal-pane">
                   <p>{selected.summary}</p>
                   <div className="modal-spec">
                     <div>
@@ -1334,7 +1163,7 @@ function App() {
                       <b>{selected.price}</b>
                     </div>
                     <div>
-                      <small>INVENTORY &amp; STATUS</small>
+                      <small>AVAILABILITY</small>
                       <b>{selected.inventory}</b>
                     </div>
                     <div>
@@ -1346,53 +1175,51 @@ function App() {
               )}
 
               {modalTab === 'specs' && (
-                <div className="modal-tab-pane">
-                  <h4>Key Project Highlights</h4>
+                <div className="modal-pane">
                   <ul className="modal-highlights">
                     {selected.highlights.map((x) => (
                       <li key={x}>
-                        <CheckCircle2 size={16} />
-                        {x}
+                        <CheckCircle2 size={15} /> {x}
                       </li>
                     ))}
                   </ul>
                   <div className="modal-detail">
-                    <b>Development brief</b>
+                    <b>Project specs</b>
                     <p>{selected.specification}</p>
                   </div>
                 </div>
               )}
 
               {modalTab === 'legal' && (
-                <div className="modal-tab-pane">
+                <div className="modal-pane">
                   <div className="modal-rera-box">
-                    <small>RERA / STATUTORY REGISTRATION</small>
+                    <small>RERA / STATUTORY ID</small>
                     <b>{selected.reraId}</b>
                   </div>
                   <div className="modal-detail">
-                    <b>Location &amp; Access</b>
+                    <b>Location</b>
                     <p>{selected.locationNote}</p>
-                    <b>Approvals &amp; Title</b>
+                    <b>Approvals</b>
                     <p>{selected.verification}</p>
                   </div>
                 </div>
               )}
 
               <a
-                className="button button-gold modal-cta"
+                className="btn-forest modal-cta"
                 href={wa(
-                  `Hello Aurella Estates, I would like the RERA fact sheet and a site visit for ${selected.name} in ${selected.city}.`
+                  `Hello Aurella Estates, please share the price sheet and site visit details for ${selected.name} in ${selected.city}.`
                 )}
                 target="_blank"
                 rel="noreferrer"
               >
-                Request Fact Sheet &amp; Site Visit <ArrowUpRight size={16} />
+                REQUEST PRICE SHEET &amp; SITE VISIT <ArrowUpRight size={15} />
               </a>
             </div>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
