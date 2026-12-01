@@ -120,15 +120,25 @@ button {
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--sand);
+  width: 42px;
+  height: 38px;
+  border: 1px solid rgba(205, 184, 149, 0.75);
   display: grid;
   place-items: center;
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 600;
+  padding: 4px;
   color: var(--sand);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand:hover .brand-mark {
+  transform: scale(1.04);
+  border-color: #fff;
 }
 
 .brand-copy {

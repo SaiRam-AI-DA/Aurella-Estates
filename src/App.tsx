@@ -37,7 +37,30 @@ const NAV_ITEMS = [
 function Brand() {
   return (
     <a className="brand" href="#top" aria-label="Aurella Estates home">
-      <span className="brand-mark">A</span>
+      <span className="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 38 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M4 30L14 6L24 30"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          />
+          <path
+            d="M8.5 20H32"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="square"
+          />
+          <path
+            d="M33 12H24V28H33"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          />
+        </svg>
+      </span>
       <span className="brand-copy">
         <b>AURELLA</b>
         <small>ESTATES</small>
