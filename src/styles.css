@@ -321,9 +321,17 @@ button {
 /* =========================================================
    HERO (#77 Curtain, #53/#56 Text Mask, #86 Parallax)
    ========================================================= */
-.hero {
+.hero-stage {
   position: relative;
-  min-height: 700px;
+  height: 150vh;
+  background: var(--forest);
+}
+
+.hero {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 660px;
   background: var(--forest);
   color: #fff;
   overflow: hidden;
@@ -334,8 +342,7 @@ button {
 
 .hero-bg-wrap {
   position: absolute;
-  inset: -4% 0;
-  will-change: transform;
+  inset: 0;
   animation: curtainReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -344,9 +351,9 @@ button {
   height: 100%;
   background: url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1800&q=90')
     center/cover;
-  opacity: 0.42;
+  opacity: 0.56;
   will-change: transform;
-  transition: transform 0.06s linear;
+  transition: transform 0.05s linear;
 }
 
 .hero-scrim {
@@ -1824,7 +1831,12 @@ button {
     display: grid;
     place-items: center;
   }
+  .hero-stage {
+    height: auto;
+  }
   .hero {
+    position: relative;
+    height: auto;
     min-height: auto;
     padding-top: 70px;
   }

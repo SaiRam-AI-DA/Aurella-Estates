@@ -401,20 +401,18 @@ function App() {
       </div>
 
       <main>
-        {/* Hero Section */}
-        <section className="hero">
-          <div
-            className="hero-bg-wrap"
-            style={{ transform: `translate3d(0, ${scrollY * 0.08}px, 0)` }}
-          >
-            <div
-              className="hero-bg"
-              style={{
-                transform: `scale(${1 + Math.min(scrollY / 600, 1) * 0.18})`,
-              }}
-            />
-          </div>
-          <div className="hero-scrim" />
+        {/* Sticky Scroll-Zoom Hero Stage */}
+        <div className="hero-stage">
+          <section className="hero">
+            <div className="hero-bg-wrap">
+              <div
+                className="hero-bg"
+                style={{
+                  transform: `scale(${1 + Math.min(scrollY / 420, 1) * 0.28})`,
+                }}
+              />
+            </div>
+            <div className="hero-scrim" />
 
           <div className="container hero-inner">
             <div className="hero-copy">
@@ -473,6 +471,7 @@ function App() {
             </div>
           </div>
         </section>
+        </div>
 
         {/* Floating Finder Bar Overlapping Hero */}
         <section className="finder-wrap" aria-label="Property and land finder">
