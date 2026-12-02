@@ -57,6 +57,52 @@ button {
   background: var(--paper);
   box-shadow: 0 0 80px rgba(16, 37, 32, 0.08);
   position: relative;
+  --sp: 0;
+}
+
+/* Subtle Scroll-Linked Background Layer */
+.ambient-scroll-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ambient-grid {
+  position: absolute;
+  inset: -80px;
+  background-image: linear-gradient(rgba(23, 52, 45, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 52, 45, 0.045) 1px, transparent 1px);
+  background-size: 76px 76px;
+  transform: translate3d(0, calc(var(--sp) * -0.55px), 0);
+  will-change: transform;
+}
+
+.ambient-glow {
+  position: absolute;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  top: 12%;
+  right: -120px;
+  background: radial-gradient(
+    circle,
+    rgba(185, 154, 104, 0.11) 0%,
+    transparent 68%
+  );
+  transform: translate3d(
+    calc(var(--sp) * -0.4%),
+    calc(var(--sp) * 0.35%),
+    0
+  );
+  will-change: transform;
+}
+
+main,
+.footer {
+  position: relative;
+  z-index: 1;
 }
 
 .container {
@@ -684,11 +730,11 @@ button {
    ALTERNATING EDITORIAL BANDS
    ========================================================= */
 .band-paper {
-  background: var(--paper);
+  background: rgba(251, 249, 245, 0.9);
 }
 
 .band-cream {
-  background: var(--cream);
+  background: rgba(243, 238, 229, 0.9);
 }
 
 .section-head {

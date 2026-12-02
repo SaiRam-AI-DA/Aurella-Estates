@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -307,7 +307,15 @@ function App() {
   const currentReview = testimonials[reviewIdx];
 
   return (
-    <div className="page-shell" id="top">
+    <div
+      className="page-shell"
+      id="top"
+      style={{ '--sp': scrollProgress } as CSSProperties}
+    >
+      <div className="ambient-scroll-bg" aria-hidden="true">
+        <div className="ambient-grid" />
+        <div className="ambient-glow" />
+      </div>
       <div
         className="scroll-progress"
         style={{ width: `${scrollProgress}%` }}
@@ -762,6 +770,9 @@ function App() {
                 key={st.step}
                 src={st.image}
                 alt={st.title}
+                style={{
+                  transform: `translate3d(0, ${(scrollProgress - 50) * 0.18}px, 0) scale(${activeStage === idx ? 1.04 : 1.08})`,
+                }}
                 className={`crossfade-img ${activeStage === idx ? 'active' : ''}`}
               />
             ))}
