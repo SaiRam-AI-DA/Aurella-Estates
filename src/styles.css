@@ -903,47 +903,336 @@ main,
   gap: 26px;
 }
 
+.project-card-slot {
+  display: flex;
+  opacity: 0;
+  transform-origin: center top;
+}
+
+.project-card-slot.is-revealed {
+  animation: cardCubeEnter 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.project-card-slot.is-settled {
+  opacity: 1;
+  animation: none;
+  transform: none;
+}
+
 .project-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
   text-align: left;
   padding: 0;
   background: #fff;
   border: 1px solid var(--line-dark);
-  cursor: pointer;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-  animation: fadeUp 0.5s ease both;
+  transform-style: preserve-3d;
+  --extrude: 12px;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --tilt-x-num: 0;
+  --tilt-y-num: 0;
+  --card-lift: 0px;
+  --spot: 0;
+  --depth: 0;
+  --mx: 50%;
+  --my: 35%;
+  --enter-x: 50%;
+  --enter-y: 35%;
+  --img-scale: 1;
+  --img-x: 0%;
+  --img-y: 0%;
+  transform: perspective(1200px) translate3d(0, var(--card-lift), 0)
+    rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  box-shadow:
+    calc(var(--tilt-y-num) * -2.4px)
+    calc(12px + var(--spot) * 18px + var(--tilt-x-num) * 1.8px)
+    calc(22px + var(--spot) * 30px)
+    rgba(16, 37, 32, calc(0.04 + var(--spot) * 0.13));
+  transition: border-color 0.3s ease;
 }
 
-.project-card:hover {
-  transform: translateY(-4px);
+.project-card.is-tilting {
+  will-change: transform, box-shadow;
+}
+
+.project-card:hover,
+.project-card.is-tilting {
+  border-color: rgba(23, 52, 45, 0.34);
+}
+
+.project-card-hitbox {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translateZ(1px);
+}
+
+.project-card-hitbox:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+
+.project-card:has(.project-card-hitbox:focus-visible) {
   border-color: var(--forest);
-  box-shadow: 0 20px 44px rgba(16, 37, 32, 0.08);
 }
 
-.project-photo {
-  position: relative;
-  height: 250px;
+/* 3D Depth Extrusion Slab & Side Bevels */
+.project-extrude-back,
+.project-extrude-top,
+.project-extrude-right,
+.project-extrude-bottom,
+.project-extrude-left {
+  position: absolute;
+  pointer-events: none;
+  backface-visibility: hidden;
+  opacity: clamp(0, calc(var(--depth) * 4), 1);
+}
+
+.project-extrude-back {
+  inset: -1px;
+  background: var(--forest-deep);
+  transform: translateZ(calc(var(--extrude) * -1));
+}
+
+.project-extrude-top {
+  left: -1px;
+  right: -1px;
+  bottom: calc(100% + 1px);
+  height: var(--extrude);
+  background: linear-gradient(90deg, var(--gold), var(--forest-soft));
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+}
+
+.project-extrude-right {
+  top: -1px;
+  bottom: -1px;
+  left: calc(100% + 1px);
+  width: var(--extrude);
+  background: linear-gradient(180deg, var(--forest-soft), var(--forest-deep));
+  border-top: 1px solid rgba(205, 184, 149, 0.35);
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.project-extrude-bottom {
+  left: -1px;
+  right: -1px;
+  top: calc(100% + 1px);
+  height: var(--extrude);
+  background: linear-gradient(90deg, var(--forest), var(--forest-deep));
+  border-left: 1px solid rgba(205, 184, 149, 0.35);
+  transform-origin: center top;
+  transform: rotateX(-90deg);
+}
+
+.project-extrude-left {
+  top: -1px;
+  bottom: -1px;
+  right: calc(100% + 1px);
+  width: var(--extrude);
+  background: linear-gradient(180deg, var(--gold), var(--forest));
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+
+/* Circular Reveal & Cursor Spotlight Overlays */
+.project-circular-reveal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   overflow: hidden;
-  width: 100%;
+  z-index: 1;
+  opacity: var(--spot);
+  background: linear-gradient(
+    145deg,
+    rgba(243, 238, 229, 0.88) 0%,
+    rgba(251, 249, 245, 0.65) 55%,
+    rgba(205, 184, 149, 0.24) 100%
+  );
+  clip-path: circle(
+    calc(var(--spot) * 145%) at var(--enter-x) var(--enter-y)
+  );
+  transition: opacity 0.25s ease;
 }
 
-.project-photo img {
+.project-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+  opacity: var(--spot);
+  background: radial-gradient(
+    460px circle at var(--mx) var(--my),
+    rgba(205, 184, 149, 0.26) 0%,
+    rgba(185, 154, 104, 0.1) 44%,
+    transparent 72%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.project-spotlight-border {
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 4;
+  opacity: var(--spot);
+  transform: translateZ(1px);
+  background: radial-gradient(
+    300px circle at var(--mx) var(--my),
+    rgba(185, 154, 104, 0.95) 0%,
+    rgba(23, 52, 45, 0.55) 45%,
+    transparent 74%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 0.25s ease;
+}
+
+.project-card.is-tilting .project-circular-reveal,
+.project-card.is-tilting .project-spotlight,
+.project-card.is-tilting .project-spotlight-border,
+.project-card.is-tilting .project-photo-glare {
+  transition: none;
+}
+
+/* 3D Extruded Photo Stage + Circular Reveal + Cube Rotation */
+.project-photo-stage {
+  position: relative;
+  z-index: 2;
+  height: 250px;
+  width: 100%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  --cube-half: 125px;
+  transform: translateZ(calc(var(--depth) * 10px));
+}
+
+.project-photo-clip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--forest-deep);
+  clip-path: circle(0% at 50% 50%);
+}
+
+.project-card-slot.is-revealed .project-photo-clip {
+  animation: photoCircularReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.project-photo-clip.is-photo-settled {
+  clip-path: none;
+  animation: none;
+}
+
+.project-photo-perspective {
+  width: 100%;
+  height: 100%;
+  perspective: 950px;
+}
+
+.project-photo-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--cube-half) * -1))
+    rotateX(var(--cube-angle, 0deg));
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: var(--forest-deep);
+}
+
+.cube-face-0 {
+  transform: rotateX(0deg) translateZ(var(--cube-half));
+}
+
+.cube-face-1 {
+  transform: rotateX(90deg) translateZ(var(--cube-half));
+}
+
+.cube-face-2 {
+  transform: rotateX(180deg) translateZ(var(--cube-half));
+}
+
+.cube-face-3 {
+  transform: rotateX(-90deg) translateZ(var(--cube-half));
+}
+
+.cube-face img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  display: block;
+  transform: translate3d(var(--img-x), var(--img-y), 0) scale(var(--img-scale));
+  transform-origin: center center;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.project-card:hover .project-photo img {
+.project-card.is-tilting .cube-face img {
+  will-change: transform;
+  transition: none;
+}
+
+.project-photo-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: var(--spot);
+  background: radial-gradient(
+    340px circle at var(--mx) var(--my),
+    rgba(255, 251, 242, 0.3) 0%,
+    rgba(205, 184, 149, 0.14) 38%,
+    transparent 70%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.project-card:has(.project-card-hitbox:focus-visible):not(.is-tilting)
+  .cube-face
+  img {
   transform: scale(1.06);
+}
+
+.project-card:has(.project-card-hitbox:focus-visible):not(.is-tilting)
+  .project-spotlight,
+.project-card:has(.project-card-hitbox:focus-visible):not(.is-tilting)
+  .project-spotlight-border,
+.project-card:has(.project-card-hitbox:focus-visible):not(.is-tilting)
+  .project-photo-glare {
+  opacity: 0.7;
 }
 
 .tag-pill,
 .city-tag {
   position: absolute;
   top: 14px;
-  z-index: 2;
+  z-index: 3;
   padding: 5px 11px;
   font-size: 10.5px;
   font-weight: 600;
@@ -951,6 +1240,15 @@ main,
   text-transform: uppercase;
   background: rgba(251, 249, 245, 0.94);
   color: var(--forest);
+  transform: translateZ(calc(var(--depth) * 24px));
+  transition: box-shadow 0.3s ease;
+}
+
+.project-card:hover .tag-pill,
+.project-card:hover .city-tag,
+.project-card.is-tilting .tag-pill,
+.project-card.is-tilting .city-tag {
+  box-shadow: 0 10px 22px rgba(16, 37, 32, 0.24);
 }
 
 .tag-pill {
@@ -966,11 +1264,64 @@ main,
   right: 14px;
 }
 
+.project-cube-nav {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 6;
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  background: rgba(16, 37, 32, 0.84);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(205, 184, 149, 0.35);
+  transform: translateZ(calc(var(--depth) * 26px + 2px));
+  transition: box-shadow 0.3s ease, border-color 0.25s ease;
+}
+
+.project-card:hover .project-cube-nav,
+.project-card.is-tilting .project-cube-nav {
+  box-shadow: 0 10px 22px rgba(16, 37, 32, 0.24);
+  border-color: rgba(205, 184, 149, 0.65);
+}
+
+.project-cube-nav button {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 4px 7px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.project-cube-nav button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.project-cube-nav button.active {
+  background: var(--sand);
+  color: var(--forest-deep);
+}
+
+.project-cube-nav button:focus-visible {
+  outline: 1.5px solid var(--sand);
+  outline-offset: 1px;
+}
+
 .project-body {
+  position: relative;
+  z-index: 2;
   padding: 24px 26px;
   display: flex;
   flex-direction: column;
   flex: 1;
+  pointer-events: none;
+  transform-style: preserve-3d;
 }
 
 .project-loc {
@@ -997,6 +1348,7 @@ main,
   justify-content: space-between;
   gap: 12px;
   margin: 10px 0 8px;
+  transform: translateZ(calc(var(--depth) * 14px));
 }
 
 .project-title-row h3 {
@@ -1044,6 +1396,7 @@ main,
 .project-foot {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -1051,16 +1404,59 @@ main,
   padding-top: 14px;
   font-size: 12.5px;
   color: var(--ink-muted);
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--depth) * 14px));
 }
 
-.view-link {
+/* 3D Cube Rotation CTA */
+.view-cube {
+  display: inline-block;
+  height: 28px;
+  min-width: 128px;
+  perspective: 500px;
+}
+
+.view-cube-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(-14px) rotateX(0deg);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-card:hover .view-cube-inner,
+.project-card.is-tilting .view-cube-inner,
+.project-card:has(.project-card-hitbox:focus-visible) .view-cube-inner {
+  transform: translateZ(-14px) rotateX(90deg);
+}
+
+.view-cube-face {
+  position: absolute;
+  inset: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  padding: 0 10px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+  white-space: nowrap;
+  backface-visibility: hidden;
+}
+
+.view-cube-front {
   color: var(--forest);
+  background: transparent;
+  transform: rotateX(0deg) translateZ(14px);
+}
+
+.view-cube-bottom {
+  background: var(--forest);
+  color: var(--sand);
+  transform: rotateX(-90deg) translateZ(14px);
 }
 
 /* =========================================================
@@ -1803,6 +2199,30 @@ main,
   }
 }
 
+@keyframes cardCubeEnter {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateX(-62deg) translate3d(0, 32px, -36px)
+      scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes photoCircularReveal {
+  0% {
+    clip-path: circle(0% at 50% 50%);
+  }
+  99% {
+    clip-path: circle(120% at 50% 50%);
+  }
+  100% {
+    clip-path: none;
+  }
+}
+
 @keyframes formShake {
   0%,
   100% {
@@ -1964,6 +2384,16 @@ main,
   }
 }
 
+@media (hover: none), (pointer: coarse) {
+  .project-card {
+    transform: none;
+    box-shadow: 0 6px 20px rgba(16, 37, 32, 0.05);
+  }
+  .project-card:active {
+    border-color: var(--forest);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1974,8 +2404,24 @@ main,
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .reveal {
-    opacity: 1;
-    transform: none;
+  .reveal,
+  .project-card-slot {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .project-photo-clip,
+  .project-circular-reveal {
+    clip-path: none !important;
+  }
+  .project-card,
+  .project-card:has(.project-card-hitbox:focus-visible):not(.is-tilting)
+    .cube-face
+    img,
+  .cube-face img,
+  .view-cube-inner {
+    transform: none !important;
+  }
+  .project-card:hover {
+    border-color: var(--forest);
   }
 }

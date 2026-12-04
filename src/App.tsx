@@ -23,6 +23,7 @@ import {
   testimonials,
   type Project,
 } from './data/aurellaData';
+import { ProjectCard } from './components/ProjectCard';
 
 const wa = (message: string) =>
   `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(message)}`;
@@ -186,9 +187,9 @@ function App() {
     [status, city, typeFilter]
   );
 
-  const openProject = (p: Project) => {
+  const openProject = (p: Project, initialSlide = 0) => {
     setModalTab('overview');
-    setActiveSlide(0);
+    setActiveSlide(initialSlide);
     setSelected(p);
   };
 
@@ -712,51 +713,12 @@ function App() {
 
             <div className="project-grid">
               {visibleProjects.map((p, i) => (
-                <button
-                  type="button"
+                <ProjectCard
                   key={`${status}-${city}-${typeFilter}-${p.id}`}
-                  className="project-card"
-                  style={{ animationDelay: `${i * 55}ms` }}
-                  onClick={() => openProject(p)}
-                >
-                  <div className="project-photo">
-                    <img
-                      src={p.image}
-                      alt={`${p.name} in ${p.city}`}
-                      loading="lazy"
-                    />
-                    <span
-                      className={`tag-pill ${p.status === 'Active' ? 'live' : ''}`}
-                    >
-                      {p.status === 'Active' ? 'Ongoing' : 'Completed'}
-                    </span>
-                    <span className="city-tag">{p.city}</span>
-                  </div>
-                  <div className="project-body">
-                    <div className="project-loc">
-                      <MapPin size={13} /> {p.locality} · <span>{p.type}</span>
-                    </div>
-                    <div className="project-title-row">
-                      <h3>{p.name}</h3>
-                      <strong className="project-price">{p.price}</strong>
-                    </div>
-                    <p className="project-summary">{p.summary}</p>
-                    <ul className="project-highlights">
-                      {p.highlights.slice(0, 2).map((h) => (
-                        <li key={h}>
-                          <CheckCircle2 size={14} /> {h}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="project-foot">
-                      <span>{p.area}</span>
-                      <span>{p.inventory}</span>
-                      <span className="view-link">
-                        VIEW DETAILS <ArrowUpRight size={14} />
-                      </span>
-                    </div>
-                  </div>
-                </button>
+                  project={p}
+                  index={i}
+                  onSelect={openProject}
+                />
               ))}
             </div>
           </div>
